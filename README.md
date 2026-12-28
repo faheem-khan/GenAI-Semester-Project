@@ -28,9 +28,9 @@ On Linux, `pip install torch --index-url https://download.pytorch.org/whl/cpu` b
 | Part | What it does | Expected |
 |---|---|---|
 | A. The saved final model | Draws and ranks designs for the 60 test targets again, and asks XFOIL what they really do | 94 % for training run 1 (`--all-runs` checks all three) |
-| B. A small model, trained from zero | 3 prediction networks for 12 of 60 epochs and one generator for 1,500 of 9,000 steps, then the same test | about 80 %; it has a fraction of the training, so it is weaker |
+| B. A small model, trained from zero | 3 prediction networks for 12 of 60 epochs and one generator for 1,500 of 9,000 steps, then the same test | 82 to 86 % in our runs; it has a fraction of the training, so it is weaker |
 
-Measured time: **about 1.5 minutes** on 4 CPU cores under Linux, without the installation. Windows is slower. It changes no saved result: its files go to `results/quick/`.
+Measured time: **about 1.5 minutes** on 4 CPU cores under Linux, without the installation. On a Windows laptop it took **under 4 minutes**. It changes no saved result: its files go to `results/quick/`.
 Without XFOIL it still runs, but part A then uses the saved XFOIL answers, and part B is judged only by the networks, which is not proof.
 
 `python -m pytest tests` in the project folder runs the 12 automatic tests (under a minute).

@@ -19,7 +19,7 @@ from geometry import write_dat
 _local = ROOT / "xfoil/xfoil.exe"
 if not _local.exists():                       # or use the copy in a genai_airfoil folder beside this one
     _local = ROOT.parent / "genai_airfoil/xfoil/xfoil.exe"
-EXE = os.environ.get("XFOIL_EXE") or (str(_local) if _local.exists() else "xfoil")
+EXE = os.environ.get("XFOIL_EXE") or (str(_local) if os.name == "nt" and _local.exists() else "xfoil")
 NOFPE = Path(__file__).with_name("nofpe.so")
 
 

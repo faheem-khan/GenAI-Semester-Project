@@ -101,12 +101,12 @@ class CVAEGAN(nn.Module):
 def load_surrogates(ids):
     out = []
     for i in ids:
-        m = Surrogate(); m.load_state_dict(torch.load(MODELS / f"surrogate_{i}.pt")); out.append(m.eval())
+        m = Surrogate(); m.load_state_dict(torch.load(MODELS / f"surrogate_{i}.pt", weights_only=True)); out.append(m.eval())
     return out
 
 
 def load_generator(name="full_s0"):
-    w = torch.load(MODELS / f"cvaegan_{name}.pt")
+    w = torch.load(MODELS / f"cvaegan_{name}.pt", weights_only=True)
     m = CVAEGAN(projection="critic.real.weight" in w); m.load_state_dict(w)
     return m.eval()
 
