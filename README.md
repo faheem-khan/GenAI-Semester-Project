@@ -12,7 +12,7 @@ XFOIL, a separate physics solver, checks the result.
 ## Check it in a few minutes
 
 **Windows:** install [Python](https://www.python.org/downloads/) 3.10 or newer (tick "Add python.exe to PATH"), download this
-repository (green button "Code", then "Download ZIP"), unzip it, and double-click **`quick_check.bat`**. XFOIL is included for Windows. The first time, it also installs the packages into
+repository (green button "Code", then "Download ZIP"), unzip it, and double-click **`START_HERE.bat`**. XFOIL is included for Windows. The first time, it also installs the packages into
 a private folder: about 12 minutes on a Windows laptop, and about 1.2 GB. Progress bars with a clock show that it is working.
 
 **Linux, WSL or macOS:**
@@ -24,7 +24,12 @@ sudo apt install xfoil && gcc -shared -fPIC -o src/nofpe.so src/nofpe.c     # Li
 cd src && python quick_check.py
 ```
 
+The menu offers a **short check** (choice 1, about 4 minutes) and the **full training** from zero (choice 3, 2 to 7 hours), as well as the demo page and the tests.
+On Linux, WSL or macOS, `python src/start.py` opens the same menu.
+
 On Linux, `pip install torch --index-url https://download.pytorch.org/whl/cpu` before the second line avoids a download of several GB. No GPU is needed.
+
+The short check has two parts:
 
 | Part | What it does | Expected |
 |---|---|---|
@@ -67,15 +72,14 @@ Without XFOIL it still runs, but part A then uses the saved XFOIL answers, and p
 
 ## Train everything from the start
 
-```
-cd src
-python run_all.py --from 2     # round 1: about 35 minutes on 4 CPU cores
-python run_all.py --round2     # round 2 and the final test: about 90 minutes more
-```
+Choose 3 in the menu, or run `python src/full_run.py`. It trains every network from zero in a separate folder, `full_run/`, so the saved models and results
+stay as they are. At the end it compares the new hit rate with the saved one. It needs XFOIL.
 
-A slower laptop needed 65 to 100 minutes for round 1; round 2 has not been timed on a laptop. Both need XFOIL, and both replace the saved models and
-results (`git checkout .` brings them back). A new training gives slightly different numbers: a repeat of round 1 on another computer reached 87 % instead of 84 %.
-Round 2 was trained once, with three random seeds.
+Round 1 takes about 35 minutes and round 2 about 90 minutes on 4 CPU cores under Linux, without a GPU. A Windows laptop needed 65 to 100 minutes for round 1.
+Round 2 has not been timed on a laptop; 4 to 7 hours for everything is an estimate. A new training gives slightly different numbers: a repeat of round 1 on
+another computer reached 87 % instead of 84 %. Round 2 was trained once, with three random seeds.
+
+The steps can also be run one by one with the commands below. These do replace the saved files. On Windows, use `..\.venv\Scripts\python.exe` instead of `python`.
 
 Step 1 is already done: its result is `data/dataset.npz`. To repeat it, set `BENCHMARK_DIR` to a folder with the airfoil outlines.
 

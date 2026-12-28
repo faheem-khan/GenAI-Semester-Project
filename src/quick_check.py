@@ -19,6 +19,7 @@ import sys
 import threading
 import time
 
+print("Starting. The first start can take a minute ...", flush=True)      # before the slow imports
 import numpy as np
 import pandas as pd
 

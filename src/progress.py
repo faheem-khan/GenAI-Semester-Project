@@ -36,4 +36,4 @@ class Bar:
     def _draw(self):
         part = self.done / self.total; full = int(self.width * part); s = int(time.time() - self.t0)
         text = f"  {self.label:<25} [{'#' * full}{'.' * (self.width - full)}] {100 * part:3.0f} %  {s // 60}:{s % 60:02d}  {self.note:<12}"
-        print(("\r" if self.live else "") + text[:79].rstrip().ljust(78 if self.live else 0), end="", flush=True)
+        print(("\r" if self.live else "") + text[:78].rstrip().ljust(78 if self.live else 0), end="", flush=True)
