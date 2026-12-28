@@ -121,4 +121,3 @@ Step 1 is already done: its result is `data/dataset.npz`. To repeat it, set `BEN
 * Benchmark paper: Berger et al. (2026), Results in Engineering 29, 109504. It was reproduced first, and this project uses its setup: the same airfoil source, the angles and the Reynolds numbers.
 * Airfoils: UIUC Airfoil Coordinates Database, as bundled with AeroSandbox.
 * Labels: own runs of XFOIL 6.99 (Mark Drela and Harold Youngren, GNU GPL), each point solved from two or three starting angles.
-* Code written with the help of an LLM (Claude).
