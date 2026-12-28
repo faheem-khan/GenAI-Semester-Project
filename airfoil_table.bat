@@ -4,6 +4,7 @@ cd /d "%~dp0"
 if not exist ".venv\Scripts\python.exe" (
   echo First use: making a private Python environment in the folder .venv and installing the packages.
   echo This needs internet and can take 15 minutes. It happens only once.
+  echo It can stand still for several minutes near the end. Please leave this window open.
   python -m venv .venv || goto nopython
 )
 if not exist ".venv\installed.txt" (
