@@ -12,7 +12,8 @@ XFOIL, a separate physics solver, checks the result.
 ## Check it in a few minutes
 
 **Windows:** install [Python](https://www.python.org/downloads/) 3.10 or newer (tick "Add python.exe to PATH"), download this
-repository (green button "Code", then "Download ZIP"), unzip it, and double-click **`quick_check.bat`**. XFOIL is included for Windows. The first time, it also installs the packages into a private folder.
+repository (green button "Code", then "Download ZIP"), unzip it, and double-click **`quick_check.bat`**. XFOIL is included for Windows. The first time, it also installs the packages into
+a private folder. That took 12 minutes on a Windows laptop and depends on the internet connection.
 
 **Linux, WSL or macOS:**
 

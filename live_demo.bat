@@ -3,7 +3,7 @@ rem Double-click for the live demonstration with the saved networks.
 cd /d "%~dp0"
 if not exist ".venv\Scripts\python.exe" (
   echo First use: making a private Python environment in the folder .venv and installing the packages.
-  echo This needs internet and takes a few minutes. It happens only once.
+  echo This needs internet and can take 15 minutes. It happens only once.
   python -m venv .venv || goto nopython
 )
 if not exist ".venv\installed.txt" (
