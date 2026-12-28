@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.so
+designs/
+results/quick/
+results/run_all_log.txt
+models/*quick*
+results/*quick*
+models/*livedemo*
+results/*livedemo*

@@ -1,0 +1,21 @@
+{
+  "rows_in": 94062,
+  "airfoils_in": 1898,
+  "rows_impossible_drag": 1589,
+  "airfoils_with_impossible_drag": 240,
+  "cst_rms_median": 9.968578862954008e-05,
+  "airfoils_dropped_cst_misfit": 41,
+  "families": 1407,
+  "largest_family": 149,
+  "airfoils": {
+    "train": 1487,
+    "val": 185,
+    "test": 185
+  },
+  "rows": {
+    "train": 72287,
+    "val": 9077,
+    "test": 9018
+  },
+  "closest_train_test_rms": 0.0015100988379485117
+}

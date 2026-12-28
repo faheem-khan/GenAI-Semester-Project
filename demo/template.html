@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Airfoil generator demo</title>
+<style>
+:root{color-scheme:light;--bg:#fff;--soft:#f4f4f3;--line:#dcdcda;--ink:#191919;--ink2:#666;--blue:#257de0;--fill:#dbe9fb;--dot:#b5b5b5}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#191919;--soft:#242424;--line:#3a3a3a;--ink:#efefef;--ink2:#a4a4a4;--blue:#338ced;--fill:#1d3650;--dot:#5c5c5c}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:28px 20px 48px}h1{font-size:24px;margin:0 0 4px}h2{font-size:16px;margin:0 0 6px}
+p{margin:0 0 10px;color:var(--ink2);max-width:75ch}.grid{display:grid;grid-template-columns:300px minmax(0,1fr);gap:32px;margin-top:22px}
+@media(max-width:800px){.grid{grid-template-columns:minmax(0,1fr)}}
+label{display:block;margin:0 0 14px}label span{display:flex;justify-content:space-between}output{font-variant-numeric:tabular-nums;font-weight:600}
+input[type=range]{width:100%;accent-color:var(--blue)}select,button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 10px}
+select{width:100%}button{cursor:pointer}button.main{background:var(--blue);border-color:var(--blue);color:#fff;width:100%}button:focus-visible,input:focus-visible,tr:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+svg{display:block;width:100%;height:auto}svg text{fill:var(--ink2);font-size:11px}#map{cursor:crosshair}
+.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}th{font-weight:500;color:var(--ink2)}
+th:first-child,td:first-child{text-align:left}tbody tr{cursor:pointer}tbody tr[aria-selected=true]{background:var(--fill)}section{margin-bottom:26px}#status{min-height:23px}
+</style></head><body><main>
+<h1>Ask for lift and drag, get an airfoil</h1>
+<p>A conditional VAE-GAN draws 200 new shapes for your target. Invalid shapes are removed, and a separate neural network ranks the rest. Everything runs in this page, with no internet connection.</p>
+<div class="grid"><div>
+<label><span>Target lift, Cl <output id="ocl"></output></span><input type="range" id="cl" min="0" max="1.8" step="0.01" value="1.2"></label>
+<label><span>Target drag, Cd <output id="ocd"></output></span><input type="range" id="cd" min="0.005" max="0.04" step="0.0001" value="0.012"></label>
+<label><span>Angle of attack <output id="oal"></output></span><input type="range" id="al" min="0" max="10" step="1" value="6"></label>
+<label><span>Reynolds number</span><select id="re"><option value="300000">300,000</option><option value="500000" selected>500,000</option><option value="800000">800,000</option></select></label>
+<button class="main" id="go">Draw 200 new shapes</button>
+<section style="margin-top:24px"><h2>What real airfoils reach here</h2>
+<svg id="map" viewBox="0 0 300 230" role="img" aria-label="Lift and drag of training airfoils at this operating point"></svg>
+<p style="font-size:13px">Each grey dot is a training airfoil. The blue ring is your target; click to move it. Far from the dots, expect poor designs.</p></section>
+</div><div>
+<section><h2 id="title"></h2><p id="status" aria-live="polite"></p><svg id="foil" viewBox="0 0 700 270" role="img" aria-label="Generated airfoil shapes"></svg></section>
+<section><h2>Best five</h2><div class="wrap"><table><thead><tr><th>Design</th><th>Cl</th><th>Cd</th><th>Lift / drag</th><th>Thickness</th><th>Networks disagree by</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<button id="save">Download selected shape (.dat)</button>
+<p style="margin-top:16px">Cl and Cd in the table are network predictions. In our test on 60 held-out targets, XFOIL confirmed /*HITS*/ % of ranked designs to within 0.05 in lift and 10 % in drag, so check a design in XFOIL before using it.</p>
+</div></div></main>
+<script>
+const W=/*WEIGHTS*/null;
+function f16(b64){const s=atob(b64),n=s.length/2,o=new Float32Array(n);for(let i=0;i<n;i++){const h=s.charCodeAt(2*i)|s.charCodeAt(2*i+1)<<8,e=h>>10&31,f=h&1023,g=h>>15?-1:1;o[i]=e?g*2**(e-15)*(1+f/1024):g*2**-14*(f/1024)}return o}
+const net=n=>n.map(l=>({t:l.t,n:l.n,w:l.w&&f16(l.w),b:l.b&&f16(l.b)}));
+const DEC=net(W.dec),SUR=W.sur.map(s=>({m:s.m,s:s.s,net:net(s.net)})),NS=101,X=W.x;
+function run(layers,v){for(const l of layers){if(l.t==='lin'){const o=new Float64Array(l.b.length),k=v.length;for(let i=0;i<o.length;i++){let a=l.b[i];for(let j=0,p=i*k;j<k;j++)a+=l.w[p+j]*v[j];o[i]=a}v=o}
+ else if(l.t==='norm'){let m=0,q=0;for(const a of v)m+=a;m/=v.length;for(const a of v)q+=(a-m)**2;q=Math.sqrt(q/v.length+1e-5);v=v.map((a,i)=>(a-m)/q*l.w[i]+l.b[i])}
+ else v=v.map(a=>a>0?a:a*l.n)}return v}
+const cond=(cl,cd,al,re)=>[(cl-.7)/.5,(Math.log(cd)-Math.log(.012))/.6,(al-5)/6,Math.log(re/5e5)/.4];
+function decode(z,c){const k=Array.from(run(DEC,Float64Array.from([...z,...c])),(a,i)=>a*W.ks[i]+W.km[i]),U=W.te[0],L=W.te[1],m=(k[U]+k[L])/2,g=Math.min(Math.max(k[U]-k[L],0),W.gap);k[U]=m+g/2;k[L]=m-g/2;return W.S.map(r=>r.reduce((a,s,i)=>a+s*k[i],0))}
+function predict(y,c){const P=SUR.map(s=>run(s.net,Float64Array.from([...y.map((v,i)=>(v-s.m[i])/s.s[i]),c[2],c[3]])));const m=[0,1].map(j=>P.reduce((a,p)=>a+p[j],0)/P.length),d=[0,1].map(j=>Math.sqrt(P.reduce((a,p)=>a+(p[j]-m[j])**2,0)/P.length));
+ return{cl:m[0]*.5+.7,cd:.012*Math.exp(m[1]*.6),doubt:Math.hypot(d[0]*.5/.05,d[1]*.6/Math.log(1.1)),dcl:d[0]*.5}}
+const outline=y=>{const o=[];for(let i=NS-1;i>=0;i--)o.push([X[i],y[i]]);for(let i=1;i<NS;i++)o.push([X[i],y[NS+i]]);return o};
+function valid(y){let tm=0;for(let i=0;i<NS;i++){const t=y[i]-y[NS+i];tm=Math.max(tm,t);if(X[i]>.001&&X[i]<.995&&t<=0)return 0}
+ if(tm<.06||tm>.3)return 0;let w=0;for(const o of[0,NS]){let last=0;for(let i=1;i<NS-1;i++){if(X[i]<=.05||X[i]>=.95)continue;const a=(y[o+i]-y[o+i-1])/(X[i]-X[i-1]),b=(y[o+i+1]-y[o+i])/(X[i+1]-X[i]),k=(b-a)/((X[i+1]-X[i-1])/2);if(Math.abs(k)<=.05)continue;const s=Math.sign(k);if(last&&s!==last)w++;last=s}}
+ if(w>4)return 0;const p=outline(y);let pa=null;for(let i=1;i<p.length;i++){const a=Math.atan2(p[i][1]-p[i-1][1],p[i][0]-p[i-1][0]);if(pa!==null){let d=Math.abs(a-pa);if(d>Math.PI)d=2*Math.PI-d;if(d*180/Math.PI>65)return 0}pa=a}return tm}
+function rng(s){return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function design(cl,cd,al,re,n,seed){const r=rng(seed),c=cond(cl,cd,al,re),out=[];for(let i=0;i<n;i++){const z=Array.from({length:W.latent},()=>Math.sqrt(-2*Math.log(1-r()))*Math.cos(2*Math.PI*r())),y=decode(z,c),t=valid(y);if(t){const p=predict(y,c);out.push({y,t,...p,score:Math.hypot((p.cl-cl)/.05,Math.log(p.cd/cd)/Math.log(1.1))+p.doubt})}}return out.sort((a,b)=>a.score-b.score)}
+if(typeof document!=='undefined'){
+const $=i=>document.getElementById(i),v=i=>+$(i).value;let seed=1,D=[],sel=0,timer;
+const NSV='http://www.w3.org/2000/svg',el=(p,t,a,s)=>{const e=document.createElementNS(NSV,t);for(const k in a)e.setAttribute(k,a[k]);if(s)e.textContent=s;p.appendChild(e);return e};
+const mx=cl=>34+cl/1.8*256,my=cd=>200-(Math.log(cd/.004)/Math.log(.05/.004))*185;
+function map(){const s=$('map');s.replaceChildren();for(const t of[0,.6,1.2,1.8])el(s,'text',{x:mx(t),y:214,'text-anchor':'middle'},t);for(const t of[.005,.01,.02,.04]){el(s,'line',{x1:34,x2:290,y1:my(t),y2:my(t),stroke:'var(--line)'});el(s,'text',{x:30,y:my(t)+4,'text-anchor':'end'},t)}
+ el(s,'text',{x:162,y:228,'text-anchor':'middle'},'lift, Cl');el(s,'text',{x:4,y:10},'drag, Cd');const q=W.lib[v('re')+'_'+v('al')];let p='';for(let i=0;i<q.length;i+=2){const a=q[i]/1000,b=q[i+1]/1e5;if(a>=0&&a<=1.8&&b<=.05&&b>=.004)p+=`M${mx(a).toFixed(1)} ${my(b).toFixed(1)}h0`}
+ el(s,'path',{d:p,stroke:'var(--dot)','stroke-width':3,'stroke-linecap':'round',opacity:.6});el(s,'circle',{cx:mx(v('cl')),cy:my(v('cd')),r:7,fill:'none',stroke:'var(--blue)','stroke-width':2.5})}
+const path=y=>outline(y).map((p,i)=>(i?'L':'M')+(20+p[0]*660).toFixed(1)+' '+(135-p[1]*660).toFixed(1)).join('')+'Z';
+function draw(){const s=$('foil');s.replaceChildren();for(const d of D.slice(0,60))el(s,'path',{d:path(d.y),fill:'none',stroke:'var(--dot)','stroke-width':.7,opacity:.45});if(D[sel])el(s,'path',{d:path(D[sel].y),fill:'var(--fill)','fill-opacity':.75,stroke:'var(--blue)','stroke-width':2.2});
+ $('title').textContent=D.length?`Design ${sel+1} (blue) among the other valid shapes (grey)`:'No valid shape for this target';const b=$('rows');b.replaceChildren();D.slice(0,5).forEach((d,i)=>{const r=b.insertRow();r.tabIndex=0;r.setAttribute('aria-selected',i===sel);[i+1,d.cl.toFixed(3),d.cd.toFixed(5),(d.cl/d.cd).toFixed(0),(100*d.t).toFixed(1)+' %','± '+d.dcl.toFixed(3)+' Cl'].forEach(t=>r.insertCell().textContent=t);r.onclick=()=>{sel=i;draw()};r.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();sel=i;draw();$('rows').rows[i].focus()}}})}
+function go(){const t=performance.now();D=design(v('cl'),v('cd'),v('al'),v('re'),200,seed);sel=0;$('status').textContent=`${D.length} of 200 shapes passed the geometry checks. Drawn and ranked in ${((performance.now()-t)/1000).toFixed(1)} s.`;draw()}
+function show(){$('ocl').value=v('cl').toFixed(2);$('ocd').value=v('cd').toFixed(4);$('oal').value=v('al')+'°';map();clearTimeout(timer);timer=setTimeout(go,150)}
+for(const i of['cl','cd','al','re'])$(i).oninput=show;$('go').onclick=()=>{seed++;go()};
+$('map').onclick=e=>{const r=$('map').getBoundingClientRect(),x=(e.clientX-r.left)/r.width*300,y=(e.clientY-r.top)/r.height*230;$('cl').value=(x-34)/256*1.8;$('cd').value=.004*Math.exp((200-y)/185*Math.log(12.5));show()};
+$('save').onclick=()=>{if(!D[sel])return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([`design_${sel+1}\n`+outline(D[sel].y).map(p=>p.map(q=>q.toFixed(6)).join(' ')).join('\n')+'\n'],{type:'text/plain'}));a.download=`design_${sel+1}.dat`;a.click();URL.revokeObjectURL(a.href)};
+show()}
+</script></body></html>

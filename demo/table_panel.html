@@ -1,0 +1,36 @@
+
+<style>.ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:12px 0}.ctl label{margin:0}.ctl select{width:auto;display:block}.ctl button.main{width:auto}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start}@media(max-width:800px){.pair{grid-template-columns:minmax(0,1fr)}}
+.pair[hidden]{display:none}#polar tbody tr{cursor:default}#polar tbody tr.on{background:var(--fill)}</style>
+<section id="polar" style="border-top:1px solid var(--line);padding-top:22px"><h2>Cl, Cd and Cm over a range of angles, from XFOIL</h2>
+<p>For the design shown in blue above. Choose the angles and one of the three Reynolds numbers, then calculate. XFOIL runs on this computer, without internet.</p>
+<div class="ctl"><label>From<select id="pa"></select></label><label>To<select id="pb"></select></label>
+<label>Step<select id="ps"><option value="0.5">0.5°</option><option value="1" selected>1°</option><option value="2">2°</option></select></label>
+<label>Reynolds number<select id="pr"><option value="300000">300,000</option><option value="500000" selected>500,000</option><option value="800000">800,000</option></select></label>
+<button class="main" id="pgo">Calculate</button></div><p id="pmsg" aria-live="polite"></p>
+<div class="pair" id="pout" hidden><div class="wrap"><table><thead><tr><th>Angle</th><th>Cl</th><th>Cd</th><th>Cm</th></tr></thead><tbody id="prow"></tbody></table></div>
+<div><label style="margin-bottom:8px">Show in the plot<select id="pw"><option value="all">All three</option><option value="1">Cl, lift</option><option value="2">Cd, drag</option><option value="3">Cm, pitching moment</option></select></label>
+<svg id="pplot" role="img" aria-label="Coefficients against angle of attack; the values are in the table"></svg></div></div>
+<p style="font-size:13px;margin-top:12px">Cm is about the quarter-chord point; negative means nose-down. A dash means that XFOIL’s runs did not agree at that angle.</p></section>
+<!--SCRIPT-->
+let P=null,job=0;for(let a=-5;a<=15;a++)for(const s of['pa','pb'])$(s).add(new Option(a+'°',a,0,a===(s==='pa'?-5:15)));
+const NAME=['','Cl','Cd','Cm'],DIG=[1,3,5,4],num=(x,k)=>x===null?'–':x.toFixed(DIG[k]).replace('-','−');
+function clearTable(){job++;P=null;$('pout').hidden=true;$('pgo').disabled=false;$('pmsg').textContent=''}
+const drawBefore=draw;draw=function(){drawBefore();clearTable()};for(const i of['pa','pb','ps','pr'])$(i).oninput=clearTable;
+function ticks(lo,hi){const r=(hi-lo)/3,m=10**Math.floor(Math.log10(r)),s=[1,2,5,10].map(k=>k*m).find(k=>k>=r),o=[];for(let i=Math.floor(lo/s+1e-9);i<=Math.ceil(hi/s-1e-9);i++)o.push(i*s);return{o,d:Math.max(0,-Math.floor(Math.log10(s)+1e-9))}}
+function plot(){const s=$('pplot'),w=$('pw').value,ks=w==='all'?[1,2,3]:[+w],h=w==='all'?128:270,H=ks.length*(h+34)+22;s.replaceChildren();s.setAttribute('viewBox',`0 0 480 ${H}`);
+ const a0=P[0][0],a1=P[P.length-1][0],px=a=>a1>a0?52+(a-a0)/(a1-a0)*414:259;
+ ks.forEach((k,n)=>{const top=n*(h+34)+22,q=P.map(r=>r[k]).filter(x=>x!==null);el(s,'text',{x:0,y:top-9,style:'font-weight:600;font-size:13px;fill:var(--ink)'},NAME[k]);if(!q.length)return;
+  let lo=Math.min(...q),hi=Math.max(...q);if(k===2)lo=0;if(hi-lo<1e-6){lo-=.01;hi+=.01}const t=ticks(lo,hi);lo=t.o[0];hi=t.o[t.o.length-1];const py=x=>top+h-(x-lo)/(hi-lo)*h;
+  for(const y of t.o){el(s,'line',{x1:52,x2:466,y1:py(y),y2:py(y),stroke:'var(--line)'});el(s,'text',{x:46,y:py(y)+4,'text-anchor':'end'},(Math.abs(y)<1e-12?0:y).toFixed(t.d).replace('-','−'))}
+  let d='',pen=0;for(const r of P){if(r[k]===null){pen=0;continue}d+=(pen?'L':'M')+px(r[0]).toFixed(1)+' '+py(r[k]).toFixed(1);pen=1}
+  el(s,'path',{d,fill:'none',stroke:'var(--blue)','stroke-width':2,'stroke-linejoin':'round'});
+  P.forEach((r,i)=>{if(r[k]===null)return;const c={cx:px(r[0]),cy:py(r[k])};el(s,'circle',{...c,r:P.length>25?2.5:4,fill:'var(--blue)',stroke:'var(--bg)','stroke-width':1});const e=el(s,'circle',{...c,r:9,fill:'transparent'});el(e,'title',{},`${NAME[k]} ${num(r[k],k)} at ${num(r[0],0)}°`);e.onmouseenter=()=>$('prow').rows[i].classList.add('on');e.onmouseleave=()=>$('prow').rows[i].classList.remove('on')})});
+ for(let a=Math.ceil(a0/5)*5;a<=a1;a+=5)el(s,'text',{x:px(a),y:H-20,'text-anchor':'middle'},(a+'°').replace('-','−'));el(s,'text',{x:259,y:H-4,'text-anchor':'middle'},'Angle of attack')}
+$('pw').oninput=()=>{if(P)plot()};
+$('pgo').onclick=async()=>{const d=D[sel];if(!d)return;clearTable();if(v('pa')>v('pb')){$('pmsg').textContent='“From” must not be larger than “To”.';return}
+ const me=job,name=`Design ${sel+1}, Re ${v('pr').toLocaleString('en-US')}`;$('pgo').disabled=true;$('pmsg').textContent='XFOIL is running. This can take several seconds, or longer on a busy computer.';let r,q;
+ try{r=await fetch('table',{method:'POST',body:JSON.stringify({y:Array.from(d.y),re:v('pr'),first:v('pa'),last:v('pb'),step:v('ps')})});q=await r.json()}catch(e){q={error:'No answer. Is the black window of the demo still open?'}}
+ if(me!==job)return;$('pgo').disabled=false;if(!q.rows){$('pmsg').textContent=q.error||'Something went wrong.';return}
+ P=q.rows;const n=P.filter(r=>r[1]!==null).length;$('pmsg').textContent=`${name}: XFOIL settled ${n} of ${P.length} angles.`;const b=$('prow');b.replaceChildren();for(const r of P){const t=b.insertRow();r.forEach((x,k)=>t.insertCell().textContent=num(x,k)+(k?'':'°'))}
+ $('pout').hidden=false;plot()};
