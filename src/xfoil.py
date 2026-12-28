@@ -76,7 +76,12 @@ def _agree(p, q):
     return bool(p and q) and abs(p[1] - q[1]) <= 0.05 * min(p[1], q[1])
 
 
-def points(jobs, workers=os.cpu_count()):
-    """Run many (y, alpha, re) jobs in parallel."""
+def points(jobs, workers=os.cpu_count(), tick=None):
+    """Run many (y, alpha, re) jobs in parallel. tick() is called after each one, for a progress bar."""
+    def one(job):
+        answer = point(*job)
+        if tick:
+            tick()
+        return answer
     with ThreadPoolExecutor(workers) as ex:
-        return list(ex.map(lambda j: point(*j), jobs))
+        return list(ex.map(one, jobs))

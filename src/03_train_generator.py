@@ -24,6 +24,7 @@ _choice = RESULTS / "tuning/choice.json"          # written by 02b_tune.py
 BEST = json.loads(_choice.read_text()) if _choice.exists() else dict(beta=0.05, cons=1.0)
 a = argparse.ArgumentParser()
 a.add_argument("--name", default="full"); a.add_argument("--seed", type=int, default=0)
+a.add_argument("--progress", action="store_true", help="print how far it is, for quick_check.py")
 a.add_argument("--steps", type=int, default=9000); a.add_argument("--batch", type=int, default=128)
 a.add_argument("--beta", type=float, default=BEST["beta"]); a.add_argument("--adv", type=float, default=0.02)
 a.add_argument("--cons", type=float, default=BEST["cons"]); a.add_argument("--threads", type=int, default=1)
@@ -84,6 +85,8 @@ def miss(y, c):
 
 log, t0 = [], time.time()
 for step in range(1, a.steps + 1):
+    if a.progress and step % 20 == 0:
+        print("PROGRESS", step, a.steps, flush=True)
     ramp = min(1.0, step / (0.3 * a.steps))
     y, c = batch()
     if extra:

@@ -13,7 +13,7 @@ XFOIL, a separate physics solver, checks the result.
 
 **Windows:** install [Python](https://www.python.org/downloads/) 3.10 or newer (tick "Add python.exe to PATH"), download this
 repository (green button "Code", then "Download ZIP"), unzip it, and double-click **`quick_check.bat`**. XFOIL is included for Windows. The first time, it also installs the packages into
-a private folder. That took 12 minutes on a Windows laptop and depends on the internet connection.
+a private folder: about 12 minutes on a Windows laptop, and about 1.2 GB. Progress bars with a clock show that it is working.
 
 **Linux, WSL or macOS:**
 
@@ -29,7 +29,7 @@ On Linux, `pip install torch --index-url https://download.pytorch.org/whl/cpu` b
 | Part | What it does | Expected |
 |---|---|---|
 | A. The saved final model | Draws and ranks designs for the 60 test targets again, and asks XFOIL what they really do | 94 % for training run 1 (`--all-runs` checks all three) |
-| B. A small model, trained from zero | 3 prediction networks for 12 of 60 epochs and one generator for 1,500 of 9,000 steps, then the same test | 82 to 86 % in our runs; it has a fraction of the training, so it is weaker |
+| B. A small model, trained from zero | 3 prediction networks for 12 of 60 epochs and one generator for 1,500 of 9,000 steps, then the same test | 81 to 86 % in our runs; it has a fraction of the training, so it is weaker |
 
 Measured time: **about 1.5 minutes** on 4 CPU cores under Linux, without the installation. On a Windows laptop it took **under 4 minutes**. It changes no saved result: its files go to `results/quick/`.
 Without XFOIL it still runs, but part A then uses the saved XFOIL answers, and part B is judged only by the networks, which is not proof.

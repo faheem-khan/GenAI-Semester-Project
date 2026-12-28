@@ -13,7 +13,8 @@ from models import Surrogate, condition, load_data
 
 a = argparse.ArgumentParser(); a.add_argument("--id", type=int, default=0)
 a.add_argument("--epochs", type=int, default=60)
-a.add_argument("--extra", nargs="*", default=[]); a.add_argument("--tag", default="v2_"); a = a.parse_args()
+a.add_argument("--extra", nargs="*", default=[]); a.add_argument("--tag", default="v2_")
+a.add_argument("--progress", action="store_true", help="print how far it is, for quick_check.py"); a = a.parse_args()
 torch.manual_seed(100 + a.id); torch.set_num_threads(1)
 
 d = load_data()
@@ -36,7 +37,9 @@ w = torch.tensor([1.0, 2.0])                       # the paper weights drag twic
 best, state, hist = 1e9, None, []
 for ep in range(a.epochs):
     net.train(); tot = 0.0
-    for b in tr[torch.randperm(len(tr))].split(256):
+    for k, b in enumerate(tr[torch.randperm(len(tr))].split(256)):
+        if a.progress and k % 50 == 0:
+            print("PROGRESS", ep * (len(tr) // 256 + 1) + k, steps, flush=True)
         loss = (((net(Y[idx[b]], C[b, 2:]) - C[b, :2]) ** 2) * w).mean()
         opt.zero_grad(); loss.backward(); opt.step(); sched.step(); tot += loss.item() * len(b)
     net.eval()

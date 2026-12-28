@@ -16,6 +16,7 @@ import argparse
 import csv
 import subprocess
 import sys
+import threading
 import time
 
 import numpy as np
@@ -25,6 +26,7 @@ import xfoil
 from config import RESULTS, SRC
 from design import design
 from models import load_generator, load_surrogates
+from progress import Bar
 
 SAVED_RUNS = {0: "relabel_s0", 1: "relabel_s1", 2: "relabel_s2"}
 T = pd.read_csv(RESULTS / "test_targets.csv")[["cl", "cd", "alpha", "re"]].to_numpy()
@@ -46,8 +48,35 @@ def three_best(gen, judges):
 
 
 def ask_xfoil(rows):
-    print(f"  Asking XFOIL about {len(rows)} designs. Nothing is printed meanwhile ...", flush=True)
-    return xfoil.points([(r[0], r[5], r[6]) for r in rows])
+    lock = threading.Lock()
+    with Bar(f"XFOIL checks {len(rows)} designs", len(rows)) as bar:
+        def tick():
+            with lock:
+                bar.step()
+        return xfoil.points([(r[0], r[5], r[6]) for r in rows], tick=tick)
+
+
+def train(label, commands):
+    """Run training scripts side by side and show their common progress. Their other messages are shown only if one fails."""
+    jobs = [subprocess.Popen([sys.executable, *c, "--progress"], cwd=SRC, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for c in commands]
+    share, said = [0.0] * len(jobs), [[] for _ in jobs]
+    with Bar(label, 1000) as bar:
+        def listen(i):
+            for line in jobs[i].stdout:
+                if line.startswith("PROGRESS"):
+                    share[i] = int(line.split()[1]) / int(line.split()[2]); bar.to(int(1000 * sum(share) / len(share)))
+                else:
+                    said[i].append(line)
+        threads = [threading.Thread(target=listen, args=(i,)) for i in range(len(jobs))]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        failed = [i for i, j in enumerate(jobs) if j.wait()]
+        if not failed:
+            bar.to(1000)
+    if failed:
+        sys.exit("".join(said[failed[0]]) + f"{label} failed")
 
 
 def save(name, rows, answers):
@@ -77,16 +106,12 @@ def part_a(runs, has_xfoil):
 
 
 def train_small():
-    t0 = time.time()
     extra = ["--extra", "generated_labels.npz"]
-    jobs = [subprocess.Popen([sys.executable, "02_train_surrogate.py", "--id", str(i), "--epochs", "12", "--tag", "quick_", *extra], cwd=SRC) for i in range(3)]
-    if any([j.wait() for j in jobs]):
-        sys.exit("training of the prediction networks failed")
-    print(f"  3 prediction networks trained, {time.time() - t0:.0f} s", flush=True)
-    subprocess.run([sys.executable, "03_train_generator.py", "--name", "quick", "--steps", "1500", "--beta", "0.15", "--cons", "1.0",
-                    "--guides", "quick_0", "--threads", "2", *extra], cwd=SRC, check=True)
+    train("Training 3 predictors", [["02_train_surrogate.py", "--id", str(i), "--epochs", "12", "--tag", "quick_", *extra] for i in range(3)])
+    train("Training the generator", [["03_train_generator.py", "--name", "quick", "--steps", "1500", "--beta", "0.15", "--cons", "1.0",
+                    "--guides", "quick_0", "--threads", "2", *extra]])
     h = list(csv.DictReader(open(RESULTS / "cvaegan_quick_s0_history.csv")))
-    print(f"  Generator trained, {time.time() - t0:.0f} s. Predicted miss from the target: {float(h[0]['consistency']):.3f} after 100 steps, "
+    print(f"  Predicted miss from the target: {float(h[0]['consistency']):.3f} after 100 steps, "
           f"{float(h[-1]['consistency']):.3f} after {h[-1]['step']}", flush=True)
 
 
